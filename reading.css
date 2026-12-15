@@ -43,14 +43,15 @@ h1 { font-size:29px; line-height:1.4; letter-spacing:.012em; }
 .note { position:relative; background:var(--sheet); border:1px solid var(--line); border-radius:17px; box-shadow:var(--shadow); }
 .open-note { display:block; padding:27px 32px 25px; border-radius:inherit; }
 .note .save { position:absolute; top:27px; right:25px; }
-.note .date { padding-right:36px; min-height:36px; }
+.note .date { padding-right:36px; min-height:36px; justify-content:flex-start; flex-wrap:wrap; gap:5px 14px; }
+.stance { color:var(--accent); background:var(--tint); border-radius:6px; padding:2px 9px;
+  font-size:13px; font-weight:550; line-height:1.55; overflow-wrap:anywhere; }
 .note+.note { margin-top:21px; }
 .date { gap:12px; }
 .date h2 { font-size:21px; line-height:1.5; }
 time { flex-wrap:wrap; align-items:baseline; gap:4px 15px; font-variant-numeric:tabular-nums; }
 time span { font-size:14px; font-weight:400; color:var(--muted); letter-spacing:0; }
 .highlights { margin:20px 0 21px; color:var(--body); font-size:17px; line-height:1.82; }
-.highlights p + p { margin-top:7px; }
 .highlights b { color:var(--ink); margin-right:12px; }
 .foot span,.foot a,.history a,.listen,.credit a { gap:7px; }
 .foot span { font-variant-numeric:tabular-nums; }
@@ -58,6 +59,24 @@ time span { font-size:14px; font-weight:400; color:var(--muted); letter-spacing:
 .foot .icon,.listen .icon,.history .icon,.credit .icon { width:16px; height:16px; }
 .history { display:flex; justify-content:center; margin:28px 0 56px; }
 .history a { min-height:38px; }
+
+/* Archive uses the same cards as the front page. */
+.filters { display:grid; grid-template-columns:minmax(0,1fr) 150px 162px; gap:10px; margin-bottom:22px; }
+.filters label { display:flex; align-items:center; min-width:0; position:relative;
+  background:var(--sheet); color:var(--muted); border:1px solid var(--line); border-radius:11px; }
+.filters label:focus-within { border-color:var(--accent); }
+.filters input,.filters select { font:inherit; color:var(--ink); background:none; border:0;
+  font-size:15px; height:44px; width:100%; min-width:0; outline:0; }
+.filters select { appearance:none; padding:0 34px 0 14px; cursor:pointer; text-overflow:ellipsis; }
+.filters select:has(option:checked:not([value=""])) { color:var(--accent); }
+.filters input { padding:0 12px 0 41px; }
+.filters input::placeholder { color:var(--muted); }
+.filters .icon { position:absolute; right:11px; pointer-events:none; }
+.search .icon { left:14px; }
+.archive .highlights b { color:var(--accent); }
+.archive .history button,#empty button { color:var(--accent); font-size:14px; line-height:40px; }
+#more .icon { margin-left:5px; }
+#empty { margin:64px auto; text-align:center; line-height:2; color:var(--muted); }
 
 /* Reading view */
 .single { background:var(--sheet); min-height:100vh; }
@@ -125,11 +144,16 @@ time span { font-size:14px; font-weight:400; color:var(--muted); letter-spacing:
   .note { border-radius:14px; }
   .open-note { padding:18px 20px 16px; }
   .note .save { top:18px; right:13px; }
+  .note .date { gap:4px 10px; padding-right:30px; }
+  .stance { font-size:12px; padding:2px 8px; }
   .note+.note { margin-top:16px; }
   .date h2 { font-size:19px; }
   time { gap:3px 10px; }
   .highlights { font-size:16px; margin:13px 0 15px; line-height:1.8; }
-  .highlights p+p { margin-top:10px; }
+  .filters { grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; }
+  .filters .search { grid-column:1/-1; }
+  .filters input { font-size:16px; }
+  .filters select { font-size:14px; height:38px; padding-left:12px; }
   .highlights b { margin-right:8px; }
   .history { margin:15px 0 30px; }
   .single .top nav { gap:1px; }
@@ -161,5 +185,13 @@ time span { font-size:14px; font-weight:400; color:var(--muted); letter-spacing:
   .top a.brand { letter-spacing:0; gap:6px; }
   .open-note { padding-inline:17px; }
   .story time span { font-size:12px; }
+}
+@media (max-width:359px) {
+  .note .save { right:9px; }
+  .note .date { gap:4px 8px; }
+  .note time { column-gap:6px; word-spacing:-.22em; }
+  .note time span { font-size:12px; word-spacing:normal; }
+  .note .date h2 { font-size:17px; }
+  .stance { padding-inline:6px; }
 }
 @media (prefers-reduced-motion:reduce) { * { transition:none!important; } }
