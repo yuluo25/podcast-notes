@@ -208,18 +208,6 @@
     }
     window.addEventListener("scroll", track, {passive: true});
     window.addEventListener("resize", track);
-    function reveal() {
-      const target = document.getElementById(location.hash.slice(1));
-      if (!target) return;
-      const group = target.closest("details");
-      if (group) group.open = true;
-      const reasons = target.matches(".view") && target.querySelector("details");
-      if (reasons) reasons.open = true;
-      target.scrollIntoView({block:"start"});
-    }
-    window.addEventListener("hashchange", reveal);
-    document.addEventListener("toggle", track, true);
-    reveal();
     track();
   }
   document.addEventListener("DOMContentLoaded", () => {
