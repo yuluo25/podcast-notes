@@ -32,48 +32,103 @@
   let refresh = () => {};
   function initArchive() {
     const search = one("#q"), month = one("#month"), more = one("#more");
-    const feature = one(".feature"), empty = one("#empty"), tag = one("#tag");
-    const items = all(".entry");
+    const selector = one("#topic"), empty = one("#empty");
     const params = new URLSearchParams(location.search);
     const norm = text => text.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
-    const records = items.map(el => ({
-      el, tags: JSON.parse(el.dataset.tags), text: norm(el.dataset.search)
-    }));
-    const pageSize = 12;
+    const records = all(".entry").map(el => {
+      const topics = new Map();
+      for (const line of el.querySelectorAll("[data-topic]")) {
+        const topic = line.dataset.topic;
+        topics.set(topic, (topics.get(topic) || "") + norm(line.textContent));
+      }
+      return {
+        el, topics, text: norm(el.dataset.search), meta: norm(el.dataset.meta),
+        views: [...el.querySelectorAll(".opinions .line")],
+        moves: [...el.querySelectorAll(".moves .line")],
+        expand: el.querySelector(".expand")
+      };
+    });
+    const pageSize = 18;
     let count = Math.max(pageSize, Number(params.get("n")) || 0);
-    let topic = params.get("tag") || "";
     search.value = params.get("q") || "";
     month.value = params.get("month") || "";
     if (month.selectedIndex < 0) month.selectedIndex = 0;
+    selector.value = params.get("tag") || "";
+    if (selector.selectedIndex < 0) {
+      if (!search.value) search.value = params.get("tag") || "";
+      selector.selectedIndex = 0;
+    }
     let collection = location.hash === "#saved" ? "saved" : "all";
+
+    function display(record, words) {
+      const {el, views, moves, expand} = record;
+      const topic = selector.value;
+      const opened = expand.getAttribute("aria-expanded") === "true";
+      let extra = 0;
+      for (const lines of [views, moves]) {
+        let shown = 0;
+        for (const line of lines) {
+          const match = !topic || line.dataset.topic === topic;
+          const relevant = words.length && words.some(w => norm(line.textContent).includes(w));
+          const fold = match && !topic && !relevant && ++shown > 2;
+          if (fold) extra++;
+          line.hidden = !match || (fold && !opened);
+          for (const note of line.querySelectorAll(".evidence")) note.hidden = !topic && !relevant;
+        }
+      }
+      el.classList.toggle("no-views", views.every(line => line.hidden));
+      el.classList.toggle("no-moves", moves.every(line => line.hidden));
+      expand.hidden = extra === 0;
+      expand.textContent = opened ? "收起" : "展开其余 " + extra + " 条";
+    }
+    function keywords() {
+      return search.value.trim().split(/\s+/).filter(Boolean).map(norm);
+    }
+    for (const record of records) {
+      record.expand.onclick = () => {
+        record.expand.setAttribute("aria-expanded", String(record.expand.getAttribute("aria-expanded") !== "true"));
+        display(record, keywords());
+      };
+    }
     function render() {
-      const query = norm(search.value);
+      const words = keywords(), topic = selector.value;
       const starred = collection === "saved";
-      const filtering = !!(query || month.value || topic || starred);
-      if (feature) feature.hidden = filtering;
       for (const nav of all("[data-view]")) {
         if (nav.dataset.view === collection) nav.setAttribute("aria-current", "page");
         else nav.removeAttribute("aria-current");
       }
-      tag.hidden = !topic;
-      one("#tag span").textContent = topic;
+      let common = false;
+      for (const btn of all("[data-filter]")) {
+        const selected = btn.dataset.filter === topic;
+        btn.setAttribute("aria-pressed", String(selected));
+        if (selected) {
+          common = true;
+          const strip = btn.parentElement;
+          const inner = btn.getBoundingClientRect(), outer = strip.getBoundingClientRect();
+          if (inner.left < outer.left || inner.right > outer.right) {
+            strip.scrollLeft += inner.left - outer.left - 8;
+          }
+        }
+      }
+      one(".pick span").textContent = common ? "更多主题" : topic;
+      one(".pick").classList.toggle("active", !common);
       let total = 0;
-      records.forEach(({el, tags, text}, index) => {
-        const match = (filtering || index !== 0)
-          && (!starred || saved.has(el.dataset.eid))
-          && (!topic || tags.includes(topic))
+      for (const record of records) {
+        const {el, topics, text, meta} = record;
+        const match = (!starred || saved.has(el.dataset.eid))
+          && (!topic || topics.has(topic))
           && (!month.value || el.dataset.month === month.value)
-          && (!query || text.includes(query));
+          && words.every(w => topic ? meta.includes(w) || topics.get(topic).includes(w) : text.includes(w));
         el.hidden = !match || total >= count;
         if (match) total++;
-      });
-      one("#collection").textContent = starred ? "我的收藏" : query ? "搜索结果" : filtering ? "节目筛选" : "往期节目";
+        if (!el.hidden) display(record, words);
+      }
       one("#count").textContent = total + " 期";
       more.hidden = total <= count;
-      empty.hidden = total > 0 || (!filtering && !!feature);
+      empty.hidden = total > 0;
       const noneSaved = starred && saved.size === 0;
-      one("#empty h3").textContent = noneSaved ? "还没有收藏" : "没有找到相关节目";
-      one("#empty p").textContent = noneSaved ? "点节目旁的书签，就能在这个浏览器里找回来。" : "换个关键词，或清除筛选后再试。";
+      one("#empty h3").textContent = noneSaved ? "还没有收藏" : "没有符合条件的记录";
+      one("#empty p").textContent = noneSaved ? "收藏保存在当前浏览器里。" : "试试其他关键词、月份或主题。";
       const url = new URL(location.href);
       for (const [key, value] of Object.entries({q: search.value, tag: topic, month: month.value, n: count > pageSize ? count : ""})) {
         if (value) url.searchParams.set(key, value);
@@ -84,35 +139,42 @@
         try { history.replaceState(null, "", url); } catch { /* Local files may have an opaque origin. */ }
       }
     }
-    function reset(view) {
-      collection = view;
-      month.value = search.value = topic = "";
+    function filter() {
       count = pageSize;
       render();
+      if (window.scrollY > one(".tools").offsetTop) window.scrollTo(0, 0);
+    }
+    function reset(view) {
+      collection = view;
+      month.value = search.value = selector.value = "";
+      filter();
       window.scrollTo(0, 0);
     }
     for (const nav of all("[data-view]")) {
       nav.onclick = (event) => { event.preventDefault(); reset(nav.dataset.view); };
     }
-    function filter() {
-      count = pageSize;
-      render();
-      // Keep the controls visible when switching between the feature and results.
-      const y = one(".archive").getBoundingClientRect().top;
-      if (y < one(".mast").offsetHeight || (feature && feature.hidden)) window.scrollTo(0, 0);
+    function pick(topic) {
+      selector.value = selector.value === topic ? "" : topic;
+      filter();
+    }
+    for (const btn of all("[data-filter]")) btn.onclick = () => pick(btn.dataset.filter);
+    for (const link of all(".entry .topic")) {
+      link.onclick = event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        pick(link.textContent);
+      };
     }
     search.oninput = filter;
-    month.onchange = filter;
+    month.onchange = selector.onchange = filter;
     more.onclick = () => { count += pageSize; render(); };
-    tag.onclick = () => { topic = ""; filter(); };
     one("#empty button").onclick = () => reset("all");
     window.addEventListener("hashchange", () => reset(location.hash === "#saved" ? "saved" : "all"));
     refresh = render;
-    render();
   }
   function initArticle() {
     const story = one(".story");
-    const sizes = ["", "20px", "23px", "16px"];
+    const sizes = ["", "18px", "20px", "15px"];
     let index = Math.max(0, sizes.indexOf(storage.get("size")));
     story.style.setProperty("--size", sizes[index]);
     one("#type").onclick = () => {
@@ -131,25 +193,11 @@
         window.prompt("复制本期链接", url);
       }
     };
-    const nav = all(".contents a");
-    const sections = all(".body section");
     const bar = one("#progress");
-    const toc = one(".mobile-toc");
-    for (const link of all(".mobile-toc a")) {
-      link.onclick = () => { toc.open = false; };
-    }
     function track() {
       const height = Math.max(1, root.scrollHeight - window.innerHeight);
       const ratio = Math.max(0, Math.min(1, window.scrollY / height));
       bar.style.transform = "scaleX(" + ratio + ")";
-      let active = 0;
-      sections.forEach((section, i) => {
-        if (section.getBoundingClientRect().top < 130 || ratio >= 0.995) active = i;
-      });
-      nav.forEach((link, i) => {
-        if (i === active) link.setAttribute("aria-current", "location");
-        else link.removeAttribute("aria-current");
-      });
     }
     window.addEventListener("scroll", track, {passive: true});
     window.addEventListener("resize", track);
@@ -178,6 +226,7 @@
     if (one(".archive")) initArchive();
     else initArticle();
     root.classList.add("enhanced");
+    if (one(".archive")) refresh();
     window.addEventListener("storage", update);
     window.addEventListener("pageshow", e => { if (e.persisted) update(); });
   });
