@@ -1,6 +1,13 @@
 (() => {
   "use strict";
   const root = document.documentElement;
+  // Old links sent before the archive moved still point to the site root.
+  if (/(?:\/|\/index\.html)$/.test(location.pathname) &&
+      (["tag","month","q","n"].some(k => new URLSearchParams(location.search).has(k))
+        || ["#saved","#all"].includes(location.hash))) {
+    location.replace("archive.html" + location.search + location.hash);
+    return;
+  }
   const one = (selector) => document.querySelector(selector);
   const all = (selector) => [...document.querySelectorAll(selector)];
   const storage = {
@@ -201,6 +208,18 @@
     }
     window.addEventListener("scroll", track, {passive: true});
     window.addEventListener("resize", track);
+    function reveal() {
+      const target = document.getElementById(location.hash.slice(1));
+      if (!target) return;
+      const group = target.closest("details");
+      if (group) group.open = true;
+      const reasons = target.matches(".view") && target.querySelector("details");
+      if (reasons) reasons.open = true;
+      target.scrollIntoView({block:"start"});
+    }
+    window.addEventListener("hashchange", reveal);
+    document.addEventListener("toggle", track, true);
+    reveal();
     track();
   }
   document.addEventListener("DOMContentLoaded", () => {
@@ -223,10 +242,14 @@
     }
     function update() { readSaved(); paintSaved(); refresh(); }
     paintSaved();
+    const focusSearch = location.hash === "#q";
     if (one(".archive")) initArchive();
-    else initArticle();
+    else if (one(".story")) initArticle();
     root.classList.add("enhanced");
-    if (one(".archive")) refresh();
+    if (one(".archive")) {
+      refresh();
+      if (focusSearch) one("#q").focus({preventScroll:true});
+    }
     window.addEventListener("storage", update);
     window.addEventListener("pageshow", e => { if (e.persisted) update(); });
   });
