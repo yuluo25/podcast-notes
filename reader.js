@@ -75,7 +75,9 @@
         const matches = (!starred || saved.has(el.dataset.eid))
           && (!month.value || month.value === el.dataset.month)
           && (!topic.value || selected)
-          && words.every(word => meta.includes(word) || (!selected && overview.includes(word))
+          && words.every(word => (word === "小宇宙" || word === "网易云")
+            ? el.dataset.platform === word
+            : meta.includes(word) || (!selected && overview.includes(word))
             || relevant.some(row => row.text.includes(word)));
         el.hidden = !matches || total >= count;
         if (matches) total++;

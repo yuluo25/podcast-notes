@@ -188,6 +188,7 @@ time span { font-size:14px; font-weight:400; color:var(--muted); letter-spacing:
   .story time span { font-size:12px; }
 }
 @media (max-width:359px) {
+  .foot span,.foot .read { font-size:12px; gap:4px; }
   .note .save { right:9px; }
   .note .date { gap:4px 8px; }
   .note time { column-gap:6px; word-spacing:-.22em; }
