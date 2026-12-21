@@ -55,6 +55,9 @@ time span { font-size:14px; font-weight:400; color:var(--muted); letter-spacing:
 .highlights b { color:var(--ink); margin-right:12px; }
 .foot span,.foot a,.history a,.listen,.credit a { gap:7px; }
 .foot span { font-variant-numeric:tabular-nums; }
+.foot .host { gap:9px; }
+.host .avatar { flex:none; border-radius:50%; object-fit:cover; background:var(--soft); }
+.host b { color:var(--body); font-weight:500; }
 .foot .read { font-size:14px; color:var(--accent); font-weight:550; min-height:30px; }
 .foot .icon,.listen .icon,.history .icon,.credit .icon { width:16px; height:16px; }
 .history { display:flex; justify-content:center; margin:28px 0 56px; }
@@ -150,6 +153,8 @@ time span { font-size:14px; font-weight:400; color:var(--muted); letter-spacing:
   .date h2 { font-size:19px; }
   time { gap:3px 10px; }
   .highlights { font-size:16px; margin:13px 0 15px; line-height:1.8; }
+  .foot .host { gap:7px; }
+  .host .avatar { width:30px; height:30px; }
   .filters { grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; }
   .filters .search { grid-column:1/-1; }
   .filters input { font-size:16px; }
